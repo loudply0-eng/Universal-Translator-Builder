@@ -18,7 +18,7 @@ name: Build Universal Translator APK
       - main
 
 # A push containing the official-release marker publishes the signed APK for in-app updates.
-# Release trigger marker: [official-release:v0.5.2+18] — publish the tested, signed 0.5.2+18 APK.
+# Release trigger marker: [official-release:v0.5.4+20] — publish the tested, signed 0.5.4+20 APK.
 # Source regression fixture refreshed with UTF-8-safe mock payload.
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
         with:
           repository: loudply0-eng/Universal-Translator
           # Guarded push-trigger fallback: build the latest private source branch for the exact official-release marker.
-          ref: ${{ inputs.source_ref || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.2+18]') && 'main') || 'main' }}
+          ref: ${{ inputs.source_ref || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.4+20]') && 'feature/image-ocr-download-0.5.4') || 'main' }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: source
           persist-credentials: false
@@ -276,11 +276,16 @@ jobs:
             exit 1
           }
           test -s assets/tessdata_config.json
-          test -s assets/tessdata/ara.traineddata
-          grep -Fq '"ara.traineddata"' assets/tessdata_config.json || {
-            echo "Arabic OCR trained-data asset is not declared" >&2
-            exit 1
-          }
+          for model in ara fas urd; do
+            test -s "assets/tessdata/$model.traineddata" || {
+              echo "Required OCR model is missing: $model.traineddata" >&2
+              exit 1
+            }
+            grep -Fq "\"$model.traineddata\"" assets/tessdata_config.json || {
+              echo "OCR trained-data asset is not declared: $model.traineddata" >&2
+              exit 1
+            }
+          done
           python3 - <<'PY'
           from pathlib import Path
           import re
@@ -558,6 +563,12 @@ jobs:
           expected = {
               "assets/flutter_assets/assets/tessdata/ara.traineddata": (
                   12603724, "4b687c7d54c86cf6219aebe781b47284fd5d41f0"
+              ),
+              "assets/flutter_assets/assets/tessdata/fas.traineddata": (
+                  3325955, "326a26e8522dce12596fc0de314710c5cc7055d0"
+              ),
+              "assets/flutter_assets/assets/tessdata/urd.traineddata": (
+                  7994323, "3815f0640b06255391f69e5b184052c442ee3d34"
               ),
               "assets/flutter_assets/assets/tessdata/LICENSE-APACHE-2.0.txt": (
                   None, "d645695673349e3947e8e5ae42332d0ac3164cd7"
