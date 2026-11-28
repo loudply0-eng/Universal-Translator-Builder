@@ -122,15 +122,35 @@ def configure_android_plugin_version(source: Path) -> None:
         if not match:
             raise SystemExit("Could not verify Android Gradle Plugin version")
         current = match.group(2)
-        if version_tuple(current) < (8, 11, 1):
+        if version_tuple(current) < (9, 1, 1):
             content = (
                 content[: match.start(2)]
-                + "8.11.1"
+                + "9.1.1"
                 + content[match.end(2) :]
             )
             settings.write_text(content, encoding="utf-8")
-        return
-    raise SystemExit("Could not find Android Gradle settings file")
+        break
+    else:
+        raise SystemExit("Could not find Android Gradle settings file")
+
+    wrapper = source / "android" / "gradle" / "wrapper" / "gradle-wrapper.properties"
+    if wrapper.is_file():
+        wrapper_content = wrapper.read_text(encoding="utf-8")
+        wrapper_match = re.search(
+            r"(gradle-)([0-9.]+)(-(?:all|bin)\\.zip)",
+            wrapper_content,
+        )
+        if not wrapper_match:
+            raise SystemExit("Could not determine the Gradle wrapper version")
+        if version_tuple(wrapper_match.group(2)) < (9, 3, 1):
+            wrapper_content = (
+                wrapper_content[: wrapper_match.start(2)]
+                + "9.3.1"
+                + wrapper_content[wrapper_match.end(2) :]
+            )
+            wrapper.write_text(wrapper_content, encoding="utf-8")
+    else:
+        raise SystemExit("Could not find the Gradle wrapper properties file")
 
 
 def configure_notification_permission(source: Path) -> None:
