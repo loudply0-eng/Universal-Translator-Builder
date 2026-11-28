@@ -137,7 +137,7 @@ def configure_android_plugin_version(source: Path) -> None:
     if wrapper.is_file():
         wrapper_content = wrapper.read_text(encoding="utf-8")
         wrapper_match = re.search(
-            r"(gradle-)([0-9.]+)(-(?:all|bin)\\.zip)",
+            r"(gradle-)([0-9.]+)(-(?:all|bin)\.zip)",
             wrapper_content,
         )
         if not wrapper_match:
