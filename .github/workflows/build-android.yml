@@ -658,3 +658,5 @@ jobs:
 # DOCX archive replacement now uses Archive.removeFile/addFile for immutable ArchiveFile entries.
 
 # Retry 0.5.1+17 after using the ArchiveFile instance in Archive.removeFile.
+
+# Re-run 0.5.1+17 after removing obsolete analyzer null-assertion warnings in DOCX tests.
