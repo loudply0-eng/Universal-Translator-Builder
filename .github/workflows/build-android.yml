@@ -18,7 +18,7 @@ name: Build Universal Translator APK
       - main
 
 # A push containing the official-release marker publishes the signed APK for in-app updates.
-# Release trigger marker: [official-release:v0.5.4+20] — publish the tested, signed 0.5.4+20 APK.
+# Release trigger marker: [official-release:v0.5.5+21] — publish the tested, signed 0.5.5+21 APK.
 # Source regression fixture refreshed with UTF-8-safe mock payload.
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
         with:
           repository: loudply0-eng/Universal-Translator
           # Guarded push-trigger fallback: build the latest private source branch for the exact official-release marker.
-          ref: ${{ inputs.source_ref || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.4+20]') && 'feature/image-ocr-download-0.5.4') || 'main' }}
+          ref: ${{ inputs.source_ref || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.5+21]') && 'feature/update-notifications-0.5.5') || 'main' }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: source
           persist-credentials: false
@@ -65,6 +65,26 @@ jobs:
           }
           grep -Fq "if (kReleaseMode)" lib/main.dart || {
             echo "Startup network checks must be limited to production builds" >&2
+            exit 1
+          }
+          test -s lib/services/update_notification_service.dart || {
+            echo "Android background update notification service is missing" >&2
+            exit 1
+          }
+          grep -Fq 'registerPeriodicTask' lib/services/update_notification_service.dart || {
+            echo "Periodic Android update checks are missing" >&2
+            exit 1
+          }
+          grep -Fq 'flutter_local_notifications: ^23.0.4' pubspec.yaml || {
+            echo "Android local notification dependency is missing" >&2
+            exit 1
+          }
+          grep -Fq 'workmanager: ^0.10.10' pubspec.yaml || {
+            echo "Android background scheduling dependency is missing" >&2
+            exit 1
+          }
+          test -s test/update_notification_service_test.dart || {
+            echo "Update notification deduplication tests are missing" >&2
             exit 1
           }
           # The updater is deliberately uncapped, handles slow links, and reports the published asset size.
@@ -315,6 +335,9 @@ jobs:
 
       - name: Configure Android text and image sharing
         run: python3 scripts/configure_android_share_intents.py
+
+      - name: Configure Android notification desugaring
+        run: python3 scripts/configure_android_notifications.py source
 
       - name: Generate complete Android launcher icons
         working-directory: source
@@ -630,7 +653,7 @@ jobs:
           retention-days: 14
 
       - name: Publish signed GitHub Release for in-app updates
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.4+20]')) }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.5+21]')) }}
         working-directory: source
         env:
           GH_TOKEN: ${{ github.token }}
