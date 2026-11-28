@@ -7,7 +7,7 @@ import sys
 
 
 def find_block(text: str, name: str) -> tuple[int, int, int]:
-    match = re.search(r"\\b" + re.escape(name) + r"\\s*\\{", text)
+    match = re.search(r"\b" + re.escape(name) + r"\s*\{", text)
     if not match:
         raise SystemExit(f"Could not locate Android Gradle {name} block")
     opening = text.find("{", match.start())
@@ -66,7 +66,7 @@ def main() -> None:
         raise SystemExit("Could not find android/app/build.gradle(.kts)")
 
     # The notifications plugin requires Android compile SDK 35 or later.
-    literal_compile_sdk = re.search(r"compileSdk\\s*[= ]+\\s*(\\d+)", content)
+    literal_compile_sdk = re.search(r"compileSdk\s*[= ]+\s*(\d+)", content)
     if literal_compile_sdk and int(literal_compile_sdk.group(1)) < 35:
         content = (
             content[: literal_compile_sdk.start(1)]
