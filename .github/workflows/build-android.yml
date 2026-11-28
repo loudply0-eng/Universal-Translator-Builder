@@ -656,3 +656,5 @@ jobs:
 # DOCX archive-preserving translation regression tests added to source 0.5.1+17.
 
 # DOCX archive replacement now uses Archive.removeFile/addFile for immutable ArchiveFile entries.
+
+# Retry 0.5.1+17 after using the ArchiveFile instance in Archive.removeFile.
