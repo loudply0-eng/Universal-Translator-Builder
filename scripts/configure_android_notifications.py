@@ -46,11 +46,15 @@ def configure_android_gradle(source: Path) -> None:
             content, "compileOptions", "isCoreLibraryDesugaringEnabled = true"
         )
         content = ensure_statement(content, "defaultConfig", "multiDexEnabled = true")
-        _, opening, closing = find_block(content, "dependencies")
-        body = content[opening + 1 : closing]
         dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
-        if dependency not in body:
-            content = content[:closing] + "\n    " + dependency + "\n" + content[closing:]
+        try:
+            _, opening, closing = find_block(content, "dependencies")
+        except SystemExit:
+            content = content.rstrip() + "\n\ndependencies {\n    " + dependency + "\n}\n"
+        else:
+            body = content[opening + 1 : closing]
+            if dependency not in body:
+                content = content[:closing] + "\n    " + dependency + "\n" + content[closing:]
         content = content.replace(
             "compileSdk = flutter.compileSdkVersion",
             "compileSdk = maxOf(flutter.compileSdkVersion, 36)",
@@ -66,11 +70,15 @@ def configure_android_gradle(source: Path) -> None:
             content, "compileOptions", "coreLibraryDesugaringEnabled true"
         )
         content = ensure_statement(content, "defaultConfig", "multiDexEnabled true")
-        _, opening, closing = find_block(content, "dependencies")
-        body = content[opening + 1 : closing]
         dependency = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
-        if dependency not in body:
-            content = content[:closing] + "\n    " + dependency + "\n" + content[closing:]
+        try:
+            _, opening, closing = find_block(content, "dependencies")
+        except SystemExit:
+            content = content.rstrip() + "\n\ndependencies {\n    " + dependency + "\n}\n"
+        else:
+            body = content[opening + 1 : closing]
+            if dependency not in body:
+                content = content[:closing] + "\n    " + dependency + "\n" + content[closing:]
         content = content.replace(
             "compileSdkVersion flutter.compileSdkVersion",
             "compileSdkVersion Math.max(flutter.compileSdkVersion, 36)",
