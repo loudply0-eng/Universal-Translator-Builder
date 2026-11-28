@@ -202,7 +202,7 @@ jobs:
             echo "Translated subtitle output is not serialized for export" >&2
             exit 1
           }
-          grep -Fq "allowedExtensions: ['pdf', 'docx', 'txt', 'md', 'srt', 'vtt']" lib/pages/document_translation_page.dart || {
+          grep -Fq "allowedExtensions: ['pdf', 'docx', 'pptx', 'xlsx', 'txt', 'md', 'srt', 'vtt']" lib/pages/document_translation_page.dart || {
             echo "Subtitle file selection is not enabled" >&2
             exit 1
           }
