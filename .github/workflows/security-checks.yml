@@ -2,7 +2,7 @@ name: Builder and private-source security checks
 
 on:
   push:
-    branches: [main, feature/0.3.3-screen-capture-permissions]
+    branches: [main, feature/0.3.3-screen-capture-permissions, release/0.5.3-docx-extended-translation]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -58,15 +58,15 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: loudply0-eng/Universal-Translator
-          ref: ${{ github.ref_name == 'feature/0.3.3-screen-capture-permissions' && 'feature/0.3.3-unified-translation' || 'main' }}
+          ref: ${{ github.ref_name == 'release/0.5.3-docx-extended-translation' && 'feature/docx-headers-footers-footnotes-0.5.3' || (github.ref_name == 'feature/0.3.3-screen-capture-permissions' && 'feature/0.3.3-unified-translation' || 'main') }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Verify private source candidate version and aligned ML Kit dependencies
         run: |
-          grep -Fq 'version: 0.5.2+18' pubspec.yaml || {
-            echo "Private source candidate must be version 0.5.2+18" >&2
+          grep -Fq 'version: 0.5.3+19' pubspec.yaml || {
+            echo "Private source candidate must be version 0.5.3+19" >&2
             exit 1
           }
           grep -Fq 'google_mlkit_translation: ^1.0.3' pubspec.yaml || {
@@ -85,6 +85,31 @@ jobs:
             echo "Package information dependency must support file_picker's win32 version" >&2
             exit 1
           }
+          test -s lib/services/docx_translation_service.dart || {
+            echo "DOCX translation service is missing" >&2
+            exit 1
+          }
+          test -s test/docx_translation_service_test.dart || {
+            echo "DOCX translation tests are missing" >&2
+            exit 1
+          }
+          grep -Fq "'word/footnotes.xml'" lib/services/docx_translation_service.dart || {
+            echo "DOCX footnotes translation is missing" >&2
+            exit 1
+          }
+          grep -Fq "'word/endnotes.xml'" lib/services/docx_translation_service.dart || {
+            echo "DOCX endnotes translation is missing" >&2
+            exit 1
+          }
+          grep -Fq "'word/comments.xml'" lib/services/docx_translation_service.dart || {
+            echo "DOCX comments translation is missing" >&2
+            exit 1
+          }
+          grep -Fq 'translates headers footers footnotes endnotes and comments too' test/docx_translation_service_test.dart || {
+            echo "DOCX extended document-parts regression test is missing" >&2
+            exit 1
+          }
+
           grep -Fq 'localizedCandidate' lib/services/translation_service.dart || {
             echo "Iraqi localization for Arabic translation alternatives is missing" >&2
             exit 1
