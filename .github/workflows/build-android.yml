@@ -75,7 +75,7 @@ jobs:
             echo "Periodic Android update checks are missing" >&2
             exit 1
           }
-          grep -Fq 'flutter_local_notifications: ^23.0.4' pubspec.yaml || {
+          grep -Fq 'flutter_local_notifications: ^22.3.3' pubspec.yaml || {
             echo "Android local notification dependency is missing" >&2
             exit 1
           }
