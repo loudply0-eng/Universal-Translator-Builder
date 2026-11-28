@@ -58,7 +58,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: loudply0-eng/Universal-Translator
-          ref: ${{ (github.event_name == 'push' && github.ref_name == 'main' && contains(github.event.head_commit.message, '[official-release:v0.5.5+21]')) && 'feature/update-notifications-0.5.5' || (github.ref_name == 'release/update-notifications-0.5.5' && 'feature/update-notifications-0.5.5' || (github.ref_name == 'release/0.5.4-image-ocr-download' && 'feature/image-ocr-download-0.5.4' || (github.ref_name == 'feature/0.3.3-screen-capture-permissions' && 'feature/0.3.3-unified-translation' || 'main')) }}
+          ref: ${{ (github.event_name == 'push' && github.ref_name == 'main' && contains(github.event.head_commit.message, '[official-release:v0.5.5+21]')) && 'feature/update-notifications-0.5.5' || (github.ref_name == 'release/update-notifications-0.5.5' && 'feature/update-notifications-0.5.5' || (github.ref_name == 'release/0.5.4-image-ocr-download' && 'feature/image-ocr-download-0.5.4' || (github.ref_name == 'feature/0.3.3-screen-capture-permissions' && 'feature/0.3.3-unified-translation' || 'main'))) }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           fetch-depth: 0
           persist-credentials: false
