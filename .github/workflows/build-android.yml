@@ -685,3 +685,5 @@ jobs:
 # Retry 0.5.2+18 after using the ArchiveFile instance in Archive.removeFile.
 
 # Re-run 0.5.2+18 after removing obsolete analyzer null-assertion warnings in DOCX tests.
+
+# Re-run 0.5.2+18 after fixing the duplicate Office page tail and nullable archive test lookups.
