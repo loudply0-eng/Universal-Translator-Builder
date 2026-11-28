@@ -18,7 +18,7 @@ name: Build Universal Translator APK
       - main
 
 # A push containing the official-release marker publishes the signed APK for in-app updates.
-# Release trigger marker: [official-release:v0.5.1+17] — publish the tested, signed 0.5.1+17 APK.
+# Release trigger marker: [official-release:v0.5.2+18] — publish the tested, signed 0.5.2+18 APK.
 # Source regression fixture refreshed with UTF-8-safe mock payload.
 
 permissions:
@@ -43,7 +43,7 @@ jobs:
         with:
           repository: loudply0-eng/Universal-Translator
           # Guarded push-trigger fallback: build the latest private source branch for the exact official-release marker.
-          ref: ${{ inputs.source_ref || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.1+17]') && 'main') || 'main' }}
+          ref: ${{ inputs.source_ref || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.2+18]') && 'main') || 'main' }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: source
           persist-credentials: false
@@ -221,6 +221,31 @@ jobs:
           }
           grep -Fq '_translatedDocumentBytes ??' lib/pages/document_translation_page.dart || {
             echo "Translated DOCX output is not exported as a Word document" >&2
+            exit 1
+          }
+
+          test -s lib/services/office_document_translation_service.dart || {
+            echo "PPTX/XLSX package-preserving translation service is missing" >&2
+            exit 1
+          }
+          test -s test/office_document_translation_service_test.dart || {
+            echo "PPTX/XLSX package-preservation regression tests are missing" >&2
+            exit 1
+          }
+          grep -Fq '_officeTranslator.translatePptx(' lib/pages/document_translation_page.dart || {
+            echo "Document screen is not wired to the PowerPoint translation service" >&2
+            exit 1
+          }
+          grep -Fq '_officeTranslator.translateXlsx(' lib/pages/document_translation_page.dart || {
+            echo "Document screen is not wired to the Excel translation service" >&2
+            exit 1
+          }
+          grep -Fq "allowedExtensions: ['pdf', 'docx', 'pptx', 'xlsx', 'txt', 'md', 'srt', 'vtt']" lib/pages/document_translation_page.dart || {
+            echo "PowerPoint and Excel file selection is not enabled" >&2
+            exit 1
+          }
+          grep -Fq 'archive.removeFile(replacement.source)' lib/services/office_document_translation_service.dart || {
+            echo "Office package XML replacements are not safely written back to the archive" >&2
             exit 1
           }
 
@@ -594,7 +619,7 @@ jobs:
           retention-days: 14
 
       - name: Publish signed GitHub Release for in-app updates
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.1+17]')) }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.2+18]')) }}
         working-directory: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -653,10 +678,10 @@ jobs:
             --title "Universal Translator $APP_VERSION" \
             --notes-file "$NOTES_FILE"
 
-# DOCX archive-preserving translation regression tests added to source 0.5.1+17.
+# DOCX archive-preserving translation regression tests added to source 0.5.2+18.
 
 # DOCX archive replacement now uses Archive.removeFile/addFile for immutable ArchiveFile entries.
 
-# Retry 0.5.1+17 after using the ArchiveFile instance in Archive.removeFile.
+# Retry 0.5.2+18 after using the ArchiveFile instance in Archive.removeFile.
 
-# Re-run 0.5.1+17 after removing obsolete analyzer null-assertion warnings in DOCX tests.
+# Re-run 0.5.2+18 after removing obsolete analyzer null-assertion warnings in DOCX tests.
