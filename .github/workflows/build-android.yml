@@ -87,6 +87,14 @@ jobs:
             echo "Update notification deduplication tests are missing" >&2
             exit 1
           }
+          grep -Fq 'notificationDetails: const NotificationDetails(' lib/services/update_notification_service.dart || {
+            echo "Notification API must use the supported named notificationDetails argument" >&2
+            exit 1
+          }
+          grep -Fq 'title: ' lib/services/update_notification_service.dart || {
+            echo "Update notification title must be present" >&2
+            exit 1
+          }
           # The updater is deliberately uncapped, handles slow links, and reports the published asset size.
           grep -Fq 'expectedSize: expectedSize' lib/services/update_service.dart || {
             echo "Updater must read the published APK size before downloading" >&2
