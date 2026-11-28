@@ -55,6 +55,10 @@ def configure_android_gradle(source: Path) -> None:
             "compileSdk = flutter.compileSdkVersion",
             "compileSdk = maxOf(flutter.compileSdkVersion, 36)",
         )
+        content = content.replace(
+            "minSdk = flutter.minSdkVersion",
+            "minSdk = maxOf(flutter.minSdkVersion, 24)",
+        )
     elif groovy_gradle.is_file():
         gradle = groovy_gradle
         content = gradle.read_text(encoding="utf-8")
@@ -71,6 +75,10 @@ def configure_android_gradle(source: Path) -> None:
             "compileSdkVersion flutter.compileSdkVersion",
             "compileSdkVersion Math.max(flutter.compileSdkVersion, 36)",
         )
+        content = content.replace(
+            "minSdkVersion flutter.minSdkVersion",
+            "minSdkVersion Math.max(flutter.minSdkVersion, 24)",
+        )
     else:
         raise SystemExit("Could not find android/app/build.gradle(.kts)")
 
@@ -81,6 +89,14 @@ def configure_android_gradle(source: Path) -> None:
             content[: literal_compile_sdk.start(1)]
             + "36"
             + content[literal_compile_sdk.end(1) :]
+        )
+
+    literal_min_sdk = re.search(r"minSdk(?:Version)?\s*[= ]+\s*(\d+)", content)
+    if literal_min_sdk and int(literal_min_sdk.group(1)) < 24:
+        content = (
+            content[: literal_min_sdk.start(1)]
+            + "24"
+            + content[literal_min_sdk.end(1) :]
         )
 
     gradle.write_text(content, encoding="utf-8")
