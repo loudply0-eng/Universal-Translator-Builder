@@ -16,10 +16,10 @@ name: Build Universal Translator APK
   push:
     branches:
       - main
+      - release/0.5.3-docx-extended-translation
 
 # A push containing the official-release marker publishes the signed APK for in-app updates.
-# Release trigger marker: [official-release:v0.5.2+18] — publish the tested, signed 0.5.2+18 APK.
-# Source regression fixture refreshed with UTF-8-safe mock payload.
+# Release trigger marker: [official-release:v0.5.3+19] — publish the tested, signed 0.5.3+19 APK.
 
 permissions:
   contents: write
@@ -43,7 +43,7 @@ jobs:
         with:
           repository: loudply0-eng/Universal-Translator
           # Guarded push-trigger fallback: build the latest private source branch for the exact official-release marker.
-          ref: ${{ inputs.source_ref || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.2+18]') && 'main') || 'main' }}
+          ref: ${{ inputs.source_ref || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.3+19]') && 'feature/docx-headers-footers-footnotes-0.5.3') || 'main' }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: source
           persist-credentials: false
@@ -224,6 +224,22 @@ jobs:
             exit 1
           }
 
+          grep -Fq "'word/footnotes.xml'" lib/services/docx_translation_service.dart || {
+            echo "DOCX footnotes translation is missing" >&2
+            exit 1
+          }
+          grep -Fq "'word/endnotes.xml'" lib/services/docx_translation_service.dart || {
+            echo "DOCX endnotes translation is missing" >&2
+            exit 1
+          }
+          grep -Fq "'word/comments.xml'" lib/services/docx_translation_service.dart || {
+            echo "DOCX comments translation is missing" >&2
+            exit 1
+          }
+          grep -Fq 'translates headers footers footnotes endnotes and comments too' test/docx_translation_service_test.dart || {
+            echo "DOCX extended parts regression test is missing" >&2
+            exit 1
+          }
           test -s lib/services/office_document_translation_service.dart || {
             echo "PPTX/XLSX package-preserving translation service is missing" >&2
             exit 1
@@ -619,7 +635,7 @@ jobs:
           retention-days: 14
 
       - name: Publish signed GitHub Release for in-app updates
-        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.2+18]')) }}
+        if: ${{ (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[official-release:v0.5.3+19]')) }}
         working-directory: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -678,14 +694,9 @@ jobs:
             --title "Universal Translator $APP_VERSION" \
             --notes-file "$NOTES_FILE"
 
-# DOCX archive-preserving translation regression tests added to source 0.5.2+18.
 
 # DOCX archive replacement now uses Archive.removeFile/addFile for immutable ArchiveFile entries.
 
-# Retry 0.5.2+18 after using the ArchiveFile instance in Archive.removeFile.
 
-# Re-run 0.5.2+18 after removing obsolete analyzer null-assertion warnings in DOCX tests.
 
-# Re-run 0.5.2+18 after fixing the duplicate Office page tail and nullable archive test lookups.
 
-# 0.5.2+18 page parser tail repaired; re-run analyzer, tests and signed build.
