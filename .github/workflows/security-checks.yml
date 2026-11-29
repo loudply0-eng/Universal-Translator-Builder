@@ -165,8 +165,8 @@ jobs:
           }
 
       - name: Fetch and verify pinned Arabic Persian and Urdu OCR models
-        run: python3 scripts/fetch_arabic_ocr_model.py
-
+        run: |
+          python3 scripts/fetch_arabic_ocr_model.py
           for model in ara fas urd; do
             test -s "assets/tessdata/$model.traineddata" || {
               echo "Missing pinned OCR model: $model.traineddata" >&2
