@@ -178,11 +178,6 @@ jobs:
             }
           done
 
-      - name: Scan private source history for leaked secrets
-        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Scan the complete private-source Git history
         run: |
           docker run --rm \
