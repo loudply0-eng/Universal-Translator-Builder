@@ -13,12 +13,13 @@ name: Build Universal Translator APK
         required: false
         default: main
         type: string
+  schedule:
+    - cron: '23 * * * *'
   push:
     branches:
       - main
 
-# A push containing the official-release marker publishes the signed APK for in-app updates.
-# Release trigger marker: [official-release:v0.5.5+21] — publish the tested, signed 0.5.5+21 APK.
+# Scheduled release checks require a newer build and matching changelog.
 # Source regression fixture refreshed with UTF-8-safe mock payload.
 
 permissions:
@@ -26,10 +27,56 @@ permissions:
 
 concurrency:
   group: universal-translator-android-build-v2
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
+  release-gate:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      eligible: ${{ steps.gate.outputs.eligible }}
+      source_sha: ${{ steps.gate.outputs.source_sha }}
+    steps:
+      - name: Allow ordinary builds
+        if: github.event_name != 'schedule'
+        run: echo 'Ordinary build requested'
+      - name: Check out private source for scheduled release
+        if: github.event_name == 'schedule'
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: loudply0-eng/Universal-Translator
+          ref: main
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          persist-credentials: false
+      - name: Check release version
+        id: gate
+        if: github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          CURRENT=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          python3 - "$CURRENT" <<'PY'
+          import os, re, sys, subprocess
+          from pathlib import Path
+          def parse(v):
+              m = re.fullmatch(r'v?(\d+)\.(\d+)\.(\d+)\+(\d+)', v)
+              if not m: raise SystemExit('Invalid version')
+              return tuple(map(int, m.groups()))
+          v = re.search(r'^version:\s*(\S+)\s*$', Path('pubspec.yaml').read_text(), re.M)
+          if not v: raise SystemExit('Missing version')
+          new, old = parse(v.group(1)), parse(sys.argv[1])
+          eligible = new[:3] >= old[:3] and new[3] > old[3]
+          if eligible and ('## ' + v.group(1)) not in Path('CHANGELOG.md').read_text().splitlines():
+              raise SystemExit('Missing release notes')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as out:
+              print('eligible=' + str(eligible).lower(), file=out)
+              print('source_sha=' + subprocess.check_output(['git','rev-parse','HEAD'], text=True).strip(), file=out)
+          PY
   android-release:
+    needs: release-gate
+    if: github.event_name != 'schedule' || needs.release-gate.outputs.eligible == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -42,8 +89,7 @@ jobs:
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: loudply0-eng/Universal-Translator
-          # Guarded push-trigger fallback: build the latest private source branch for the exact official-release marker.
-          ref: ${{ inputs.source_ref || 'main' }}
+          ref: ${{ needs.release-gate.outputs.source_sha || inputs.source_ref || 'main' }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           path: source
           persist-credentials: false
@@ -661,7 +707,7 @@ jobs:
           retention-days: 14
 
       - name: Publish signed GitHub Release for in-app updates
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.publish_release == true }}
+        if: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true) }}
         working-directory: source
         env:
           GH_TOKEN: ${{ github.token }}
@@ -676,6 +722,17 @@ jobs:
             echo "Refusing to publish: pubspec version must be MAJOR.MINOR.PATCH+BUILD." >&2
             exit 1
           fi
+          CURRENT=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName)
+          python3 - "$APP_VERSION" "$CURRENT" <<'PY'
+          import re, sys
+          def parse(v):
+              m = re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)\+(\d+)", v)
+              if not m: raise SystemExit("Invalid release version")
+              return tuple(map(int, m.groups()))
+          new, old = map(parse, sys.argv[1:])
+          if new[:3] < old[:3] or new[3] <= old[3]:
+              raise SystemExit("Refusing non-increasing release version")
+          PY
           TAG="v$APP_VERSION"
           if gh release view "$TAG" --repo loudply0-eng/Universal-Translator-Builder >/dev/null 2>&1; then
             echo "Release $TAG already exists. Increase the app version before publishing again." >&2
