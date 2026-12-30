@@ -1,0 +1,90 @@
+# INERT REVIEW DRAFT. Stored outside .github/workflows; cannot run here.
+# Before activation: verify protected workflow path, named-repo/source-only
+# read credential, runner cost, and exact owner authorization. Do not merge or
+# copy to .github/workflows automatically. No release or signing work.
+name: Universal Translator exact chunk repair QA (no release)
+on:
+  workflow_dispatch:
+    inputs:
+      authorization:
+        type: choice
+        required: true
+        options:
+          - NO_SIGN_NO_PUBLISH_CHUNK_QA_20261230
+permissions:
+  contents: read
+concurrency:
+  group: translator-exact-chunk-qa
+  cancel-in-progress: false
+jobs:
+  qualify:
+    if: ${{ github.repository_id == '1471584692' && github.repository_owner_id == '277810005' && github.actor_id == '277810005' && github.ref == 'refs/heads/qa/translation-chunk-repair-20261230' && github.event_name == 'workflow_dispatch' && github.run_attempt == 1 && inputs.authorization == 'NO_SIGN_NO_PUBLISH_CHUNK_QA_20261230' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CI: 'true'
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      DART_DISABLE_ANALYTICS: 'true'
+    steps:
+      - name: Set up pinned Flutter on hosted runner (no cache)
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2
+        with:
+          flutter-version: '3.50.1'
+          cache: false
+      - name: Prepare toolchain before private checkout
+        shell: bash
+        run: |
+          set -eu
+          flutter config --no-analytics >/dev/null 2>&1
+          flutter precache --linux >/dev/null 2>&1
+      - name: Check out the exact approved private source revision
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          repository: loudply0-eng/Universal-Translator
+          ref: '7b1a349a28f0551a252d1e0d9af7683e24d2f22b'
+          token: ${{ secrets.SOURCE_REPO_TOKEN }}
+          path: source
+          fetch-depth: 1
+          persist-credentials: false
+          show-progress: false
+          submodules: false
+          lfs: false
+      - name: Verify exact revision, repaired blobs and existing version
+        working-directory: source
+        shell: bash
+        run: |
+          set -eu
+          test "$(git rev-parse HEAD)" = '7b1a349a28f0551a252d1e0d9af7683e24d2f22b'
+          test "$(git hash-object lib/services/translation_service.dart)" = '0880c5ea0d0d727a45794fd689d60907e0f18ac0'
+          test "$(git hash-object test/translation_service_test.dart)" = 'e52c997f8825f9801bdf0a40492dd9e51cd9b2d6'
+          grep -qFx 'version: 0.5.6+22' pubspec.yaml
+          echo 'PASS: reviewed source identity'
+      - name: Fetch pinned OCR assets and resolve dependencies (output suppressed)
+        working-directory: source
+        shell: bash
+        run: |
+          set -eu
+          if ! python3 scripts/fetch_arabic_ocr_model.py >/dev/null 2>&1; then echo 'FAIL: pinned OCR preparation'; exit 1; fi
+          if ! flutter pub get >/dev/null 2>&1; then echo 'FAIL: dependency resolution'; exit 1; fi
+          echo 'PASS: OCR and dependency preparation'
+      - name: Analyze and mock-test with outbound network disabled
+        working-directory: source
+        shell: bash
+        run: |
+          set -eu
+          # Fail closed instead of running if an isolated network namespace
+          # cannot be created on this hosted runner.
+          if ! unshare --user --map-current-user --net -- true >/dev/null 2>&1; then
+            echo 'BLOCKED: network namespace unavailable'; exit 1
+          fi
+          if ! unshare --user --map-current-user --net -- flutter analyze --no-pub --no-fatal-infos >/dev/null 2>&1; then
+            echo 'FAIL: isolated Dart analyzer'; exit 1
+          fi
+          echo 'PASS: isolated Dart analyzer'
+          if ! unshare --user --map-current-user --net -- flutter test --no-pub test/translation_service_test.dart >/dev/null 2>&1; then
+            echo 'FAIL: isolated mock translation test'; exit 1
+          fi
+          echo 'PASS: isolated mock translation regression tests'
+# The reviewed private commit has no tracked pubspec.lock. Dependency resolution
+# follows its pubspec constraints; this is functional QA, not reproducibility proof.
+# No artifacts, release, signing, source logs or source cache.
