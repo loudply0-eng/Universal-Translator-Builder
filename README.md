@@ -6,11 +6,11 @@ The application source is maintained privately in [Universal-Translator](https:/
 
 ## Current official release
 
-- Published version: **0.5.5+21**
-- Previous official release: **0.5.4+20**
+- Published version: **0.5.6+22**
+- Previous official release: **0.5.5+21**
 - Application ID: `com.loudply.universaltranslator.universal_translator`
 - Published APK: `universal-translator.apk`
-- Release: [Universal Translator 0.5.5+21](https://github.com/loudply0-eng/Universal-Translator-Builder/releases/tag/v0.5.5%2B21)
+- Release: [Universal Translator 0.5.6+22](https://github.com/loudply0-eng/Universal-Translator-Builder/releases/tag/v0.5.6%2B22)
 
 ## Current features
 
