@@ -54,19 +54,54 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
+      - name: Resolve private source ref and expected version
+        id: source_policy
+        env:
+          BUILDER_REF: ${{ github.ref_name }}
+          EVENT_NAME: ${{ github.event_name }}
+          HEAD_COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          set -euo pipefail
+          source_ref=main
+          expected_version=0.5.6+22
+          shopt -s nocasematch
+          case "$BUILDER_REF" in
+            feature/0.3.3-screen-capture-permissions)
+              source_ref=feature/0.3.3-unified-translation
+              expected_version=0.3.3+7
+              ;;
+            release/0.5.4-image-ocr-download)
+              source_ref=feature/image-ocr-download-0.5.4
+              expected_version=0.5.4+20
+              ;;
+            release/update-notifications-0.5.5)
+              source_ref=feature/update-notifications-0.5.5
+              expected_version=0.5.5+21
+              ;;
+            main)
+              if [[ "$EVENT_NAME" == push && "$HEAD_COMMIT_MESSAGE" == *'[official-release:v0.5.5+21]'* ]]; then
+                source_ref=feature/update-notifications-0.5.5
+                expected_version=0.5.5+21
+              fi
+              ;;
+          esac
+          printf 'source_ref=%s\nexpected_version=%s\n' "$source_ref" "$expected_version" >> "$GITHUB_OUTPUT"
+
       - name: Check out private application source with history
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           repository: loudply0-eng/Universal-Translator
-          ref: ${{ (github.event_name == 'push' && github.ref_name == 'main' && contains(github.event.head_commit.message, '[official-release:v0.5.5+21]')) && 'feature/update-notifications-0.5.5' || (github.ref_name == 'release/update-notifications-0.5.5' && 'feature/update-notifications-0.5.5' || (github.ref_name == 'release/0.5.4-image-ocr-download' && 'feature/image-ocr-download-0.5.4' || (github.ref_name == 'feature/0.3.3-screen-capture-permissions' && 'feature/0.3.3-unified-translation' || 'main'))) }}
+          ref: ${{ steps.source_policy.outputs.source_ref }}
           token: ${{ secrets.SOURCE_REPO_TOKEN }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Verify private source candidate version and aligned ML Kit dependencies
+        env:
+          EXPECTED_VERSION: ${{ steps.source_policy.outputs.expected_version }}
         run: |
-          grep -Fq 'version: 0.5.5+21' pubspec.yaml || {
-            echo "Private source candidate must be version 0.5.5+21" >&2
+          grep -Fxq "version: $EXPECTED_VERSION" pubspec.yaml || {
+            echo "Private source candidate must be version $EXPECTED_VERSION" >&2
             exit 1
           }
           grep -Fq 'google_mlkit_translation: ^1.0.3' pubspec.yaml || {
